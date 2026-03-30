@@ -1,35 +1,46 @@
-import Replicate from "replicate";
 import dotenv from "dotenv";
 import fs from "fs";
 
 dotenv.config();
 
-const replicate = new Replicate({
-  auth: process.env.REPLICATE_API_TOKEN,
-});
-
 async function generateImage() {
-  try {
-    const output = await replicate.run(
-      "stability-ai/sdxl-lightning-4step", // ✅ WORKING MODEL
-      {
-        input: {
-          prompt: "A futuristic cyberpunk city, neon lights, ultra realistic"
-        }
-      }
-    );
+  const invokeUrl = "https://ai.api.nvidia.com/v1/genai/stabilityai/stable-diffusion-3-medium";
 
-    const imageUrl = output[0];
+  const headers = {
+    "Authorization": `Bearer ${process.env.NVIDIA_API_KEY}`,
+    "Accept": "application/json",
+  };
 
-    const response = await fetch(imageUrl);
-    const buffer = await response.arrayBuffer();
+  const payload = {
+    prompt: "Vintage steampunk airship flying over a Victorian city",
+    cfg_scale: 5,
+    aspect_ratio: "16:9",
+    seed: 0,
+    steps: 50,
+    negative_prompt: ""
+  };
 
-    fs.writeFileSync("output.png", Buffer.from(buffer));
+  const response = await fetch(invokeUrl, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: { "Content-Type": "application/json", ...headers }
+  });
 
-    console.log("✅ Image saved!");
-  } catch (err) {
-    console.error("ERROR:", err.response?.data || err.message);
+  if (response.status !== 200) {
+    const err = await response.text();
+    throw new Error(err);
   }
+
+  const data = await response.json();
+//   console.log(data)
+
+  const imageBase64 = data.image;
+
+//   fs.writeFileSync('res.txt',JSON.stringify(data))
+
+  fs.writeFileSync("output.png", Buffer.from(imageBase64, "base64"));
+
+  console.log("✅ Image saved!");
 }
 
 generateImage();
