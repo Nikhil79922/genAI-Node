@@ -7,7 +7,11 @@ const ai = new GoogleGenAI({apiKey:process.env.GEMINI_KEY});
 async function main() {
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
-    contents: "Explain how AI works in a few words",
+    contents: "Share the 12 LPA interview questions in MERN stack",
+    config:{
+        systemInstruction:"Response Like a super technical guy in 300 words "
+    }
+    
   });
   console.log(response.text);
 }
